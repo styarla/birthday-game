@@ -13,6 +13,14 @@ const hints = [
   "Back to the garden path.",
   "Up two steps!",
   "Climb to the lanterns.",
+  "Across the tiled roofs.",
+  "Two steps past the cat.",
+  "Up to the ridge!",
+  "Bounce to the floating roof.",
+  "Down to the quiet lane.",
+  "Climb the twin roofs.",
+  "Follow the rising tiles.",
+  "One last rooftop!",
 ];
 function App({ notes }: { notes: string[] }) {
   const [mode, set] = useState("title");
@@ -133,8 +141,10 @@ function App({ notes }: { notes: string[] }) {
               {guide
                 ? "HOW TO PLAY   0" + (page + 1) + " / 03"
                 : mode === "note"
-                  ? "REASON   0" + count + " / 23"
-                  : "THE GARDEN GATE"}
+                  ? "REASON   " + String(count).padStart(2, "0") + " / 23"
+                  : count >= 8
+                    ? "THE ROOFTOPS"
+                    : "THE GARDEN GATE"}
             </small>
             <strong>
               {guide
@@ -142,9 +152,24 @@ function App({ notes }: { notes: string[] }) {
                 : mode === "pause"
                   ? "Ⅱ"
                   : mode === "note"
-                    ? ["♥", "♥", "♥", "(¬‿¬)", "(〃▽〃)", "♡…", "✎", "✦"][
-                        count - 1
-                      ]
+                    ? [
+                        "♥",
+                        "♥",
+                        "♥",
+                        "(¬‿¬)",
+                        "(〃▽〃)",
+                        "♡…",
+                        "✎",
+                        "✦",
+                        "🌦️",
+                        "👣",
+                        "🏮",
+                        "🍜",
+                        "💌",
+                        "💬",
+                        "🏁",
+                        "🏺",
+                      ][count - 1]
                     : "♥"}
             </strong>
             {guide ? (
@@ -179,7 +204,7 @@ function App({ notes }: { notes: string[] }) {
               </>
             ) : mode === "note" ? (
               <>
-                <p>{notes[count - 1]}</p>
+                <p className="reason">{notes[count - 1]}</p>
                 <button autoFocus className="primary" onClick={close}>
                   Keep going
                 </button>
@@ -203,7 +228,7 @@ function App({ notes }: { notes: string[] }) {
             ) : (
               <>
                 <h2>{count} of 23</h2>
-                <p>Garden Gate complete! Next stop, the rooftops.</p>
+                <p>Rooftops complete! Next stop, the blossom path.</p>
                 <button className="primary" autoFocus onClick={again}>
                   Play again
                 </button>

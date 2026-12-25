@@ -7,6 +7,14 @@ const notes = [
   "You always listen to me and all the crap I say everyday",
   "You take the time to learn about the things I love",
   "Your efforts to make our relationship easy and loving",
+  "Your laugh after you have rage-baited me (I don’t like that you laugh, but your laughs are cute)",
+  "you learn every dance so that we can do the dances together",
+  "Your intelligence and wisdom",
+  "You love trying new food and making me eat",
+  "You making me take my time to enjoy new experiences, so that I can come back and tell you all about them in our video calls",
+  "The fact that you never cut our calls when there is nothing to talk about, you always find something to talk about.",
+  "Your competitive spirit (does not help that I have a similar competitive spirit)",
+  "Your amazing talents and zeal (drawing, gaming, learning, pottery - yes I admit that you have a pottery talent)",
 ];
 import { createHmac, timingSafeEqual } from "node:crypto";
 

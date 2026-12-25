@@ -9,6 +9,14 @@ const targets = [
   [755, 0],
   [895, 42],
   [1095, 60],
+  [1200, 32],
+  [1350, 46],
+  [1510, 44],
+  [1720, 68],
+  [1840, 0],
+  [1990, 40],
+  [2190, 60],
+  [2360, 44],
 ];
 const ledges = [
   [136, 48, 23],
@@ -23,7 +31,26 @@ const ledges = [
   [938, 60, 20],
   [998, 60, 40],
   [1058, 78, 60],
+  [1160, 80, 32],
+  [1248, 64, 23],
+  [1312, 80, 46],
+  [1410, 60, 22],
+  [1470, 80, 44],
+  [1550, 50, 22],
+  [1680, 80, 68],
+  [1888, 64, 20],
+  [1952, 80, 40],
+  [2036, 58, 20],
+  [2094, 58, 40],
+  [2152, 80, 60],
+  [2260, 60, 22],
+  [2320, 80, 44],
+  [2400, 60, 22],
 ];
+const springs = new Map([
+  [2, 311],
+  [11, 1634],
+]);
 export const controls = {
   active: false,
   title: true,
@@ -91,7 +118,7 @@ class Garden extends Phaser.Scene {
       targets[Math.min(count, targets.length - 1)][0] + 14,
     );
     for (const [left, width, height] of ledges) {
-      if (left < 462 || this.y >= height) continue;
+      if (left < 462 || left === 1680 || this.y >= height) continue;
       if (this.x > left - 4 && this.x < left + width + 4)
         this.x = dir > 0 ? left - 4 : left + width + 4;
     }
@@ -110,7 +137,12 @@ class Garden extends Phaser.Scene {
         return;
       }
     }
-    if (count === 2 && Math.abs(this.x - 311) < 24 && crosses(6)) {
+    const spring = springs.get(count);
+    if (
+      spring !== undefined &&
+      Math.abs(this.x - spring) < 24 &&
+      (crosses(6) || last === 0)
+    ) {
       this.v = 385;
       this.y = 6;
       this.grace = 0;
@@ -158,6 +190,10 @@ class Garden extends Phaser.Scene {
     c.translate(-Math.round(this.x - w * 0.31), g);
     gardenDecor(c);
     for (const [x, width, y] of ledges) {
+      if (x >= 1160) {
+        roof(c, x, width, y);
+        continue;
+      }
       if (x >= 462) {
         c.fillStyle = "#c28e73";
         c.fillRect(x + 2, 8 - y, width - 4, y - 8);
@@ -170,15 +206,19 @@ class Garden extends Phaser.Scene {
       c.fillRect(x + 1, 1 - y, width - 2, 5);
       for (let i = 3; i < width; i += 7) c.fillRect(x + i, 7 - y, 4, 1);
     }
-    c.fillStyle = ink;
-    c.fillRect(288, -6, 46, 6);
-    for (let i = 289; i < 333; i += 4) {
-      c.fillStyle = i % 8 === 1 ? "#d63f47" : "#fff4d5";
-      c.fillRect(i, -5, 4, 3);
+    for (const [index, x] of springs) {
+      c.fillStyle = ink;
+      c.fillRect(x - 23, -6, 46, 6);
+      for (let i = 0; i < 11; i++) {
+        c.fillStyle = i % 2 ? "#fff4d5" : "#d63f47";
+        c.fillRect(x - 22 + i * 4, -5, 4, 3);
+      }
+      if (controls.count === index) {
+        c.fillStyle = "#a42f38";
+        for (let i = 1; i < 11; i++)
+          c.fillRect(x + i * 8, -6 - i * 27 + i * i * 1.95, 1.5, 1.5);
+      }
     }
-    if (controls.count === 2)
-      for (let i = 1; i < 11; i++)
-        c.fillRect(311 + i * 8, -6 - i * 27 + i * i * 1.95, 1.5, 1.5);
     targets.forEach(([x, y], i) => {
       c.fillStyle = ink;
       c.fillRect(x - 15, -y - 3, 30, 3);
@@ -258,4 +298,57 @@ function gardenDecor(c: CanvasRenderingContext2D) {
     c.fillRect(x - 3, top, 19, 3);
     lantern(x + 11, top + 3);
   }
+}
+
+function roof(c: CanvasRenderingContext2D, x: number, w: number, h: number) {
+  c.save();
+  c.translate(x, -h);
+  if (x !== 1680) {
+    c.fillStyle = "#ad7060";
+    c.fillRect(3, 7, w - 6, h - 7);
+    c.fillStyle = "#ffe1b5";
+    c.fillRect(6, 9, w - 12, h - 9);
+    if (h >= 30) {
+      c.fillStyle = "#945852";
+      c.fillRect(6, 11, w - 12, 2);
+      for (let i = 12; i < w - 12; i += 22) {
+        c.fillStyle = "#6d4542";
+        c.fillRect(i, 16, 13, 12);
+        c.fillStyle = "#ffb765";
+        for (let j = 0; j < 3; j++) c.fillRect(i + 1 + j * 4, 17, 3, 10);
+      }
+    }
+  }
+  c.fillStyle = ink;
+  c.fillRect(0, 0, w, 8);
+  c.fillStyle = "#526077";
+  c.fillRect(1, 1, w - 2, 5);
+  for (let i = 2; i < w - 4; i += 7) {
+    c.fillStyle = "#8898a4";
+    c.fillRect(i, 1, 4, 5);
+    c.fillStyle = ink;
+    c.fillRect(i, 6, 4, 3);
+    c.fillStyle = "#657086";
+    c.fillRect(i + 1, 6, 2, 2);
+  }
+  if ([1312, 1952, 2320].includes(x)) {
+    c.translate(9, 0);
+    c.fillStyle = ink;
+    c.fillRect(-5, -10, 12, 10);
+    c.fillRect(-7, -17, 13, 10);
+    for (let i = 0; i < 4; i++) {
+      c.fillRect(-7, -20 + i, i + 1, 1);
+      c.fillRect(5 - i, -20 + i, i + 1, 1);
+    }
+    c.fillRect(6, -3, 9, 3);
+    c.fillRect(13, -8, 3, 7);
+    c.fillStyle = "#ffdc80";
+    c.fillRect(-5, -13, 2, 2);
+    c.fillRect(1, -13, 2, 2);
+    c.fillStyle = "#dd5254";
+    c.fillRect(-5, -8, 11, 2);
+    c.fillStyle = "#fff3cc";
+    c.fillRect(-3, -2, 3, 2);
+  }
+  c.restore();
 }

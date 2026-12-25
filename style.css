@@ -213,3 +213,13 @@ p {
   min-height: 46px;
   padding: 8px 0;
 }
+.reason {
+  max-height: 42dvh;
+  overflow-y: auto;
+  user-select: text;
+}
+@media (max-height: 600px) {
+  article:has(.reason) strong {
+    display: none;
+  }
+}
