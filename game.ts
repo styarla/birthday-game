@@ -260,11 +260,9 @@ class Garden extends Phaser.Scene {
     c.save();
     if (controls.finale >= 0) {
       const t = controls.finale;
-      controls.finale = matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? duration
-        : Math.min(duration, t + delta);
+      controls.finale = reduced ? duration : Math.min(duration, t + delta);
       c.translate(0, g);
-      reveal(c, w, controls.finale, this.x);
+      reveal(c, w, controls.finale, this.x, reduced ? 0 : time);
       if (t < duration && controls.finale === duration) controls.finish();
       if (controls.finale >= 2000) {
         c.restore();

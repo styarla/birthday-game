@@ -75,5 +75,12 @@ export default async function gift(req, res) {
       `gift=${token(now + lifetime)}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=${lifetime}${secure}`,
     );
   } else return send(405);
-  send(200, { notes });
+  send(200, {
+    notes,
+    letter: [
+      "Dear adi baby",
+      "These 23 reasons aren’t even all the reasons why I love you, but I hope this small game made you smile today. I know you don’t like celebrating your birthday that much but I hope you do know how much I care for you. Regardless of wherever we are in the world, we are always connected together through our love for each other.",
+      "Happy Birthday sweetie. Have an amazing day today!! Love you so so so so much <3",
+    ],
+  });
 }

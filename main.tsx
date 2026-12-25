@@ -31,7 +31,9 @@ const hints = [
 ];
 import { duration } from "./finale";
 import { loadRun, persist, spawn, type Phase } from "./progress";
-function App({ notes }: { notes: string[] }) {
+type GiftContent = { notes: string[]; letter: string[] };
+function App({ notes, letter }: GiftContent) {
+  const message = React.useRef<HTMLDialogElement>(null);
   const [saved] = useState(() => loadRun(notes.length));
   const [mode, set] = useState(saved.mode);
   const [blocked, warn] = useState(saved.blocked);
@@ -158,19 +160,47 @@ function App({ notes }: { notes: string[] }) {
       )}
       {mode === "entrance" ? null : mode === "end" ? (
         <div className="birthday">
-          <div role="status">
-            <small>♥ 23 / 23 ♥</small>
-            <h2>
-              Happy birthday,
-              <br />
-              Adhit!
-            </h2>
-            <p>Hoi Bubu, I love you.</p>
+          <div>
+            <div role="status">
+              <small>♥ 23 / 23 ♥</small>
+              <h2>
+                Happy birthday,
+                <br />
+                Adhit!
+              </h2>
+              <p>Hoi Bubu, I love you.</p>
+            </div>
+            <button
+              className="open-letter"
+              autoFocus
+              aria-haspopup="dialog"
+              onClick={() => message.current?.showModal()}
+            >
+              ✉ A letter for you
+            </button>
+            <dialog
+              ref={message}
+              className="letter"
+              aria-labelledby="salutation"
+              onClose={(e) => {
+                const body = e.currentTarget.querySelector("div");
+                if (body) body.scrollTop = 0;
+              }}
+            >
+              <div tabIndex={0} autoFocus>
+                <h3 id="salutation">{letter[0]}</h3>
+                {letter.slice(1).map((text, i) => (
+                  <p key={i}>{text}</p>
+                ))}
+                <div aria-hidden="true">♥</div>
+              </div>
+              <button onClick={() => message.current?.close()}>
+                Close letter
+              </button>
+            </dialog>
           </div>
           <div className="actions">
-            <button autoFocus onClick={openGallery}>
-              Read all 23
-            </button>
+            <button onClick={openGallery}>Read all 23</button>
             <button onClick={() => go("confirm")}>Play again</button>
           </div>
         </div>
@@ -454,7 +484,7 @@ function Gallery({
   );
 }
 function Gift() {
-  const [notes, unlock] = useState<string[]>();
+  const [gift, unlock] = useState<GiftContent>();
   const [busy, setBusy] = useState(true);
   const [error, message] = useState("");
   const [visible, show] = useState(false);
@@ -482,8 +512,9 @@ function Gift() {
       }
       if (!res.ok) throw Error();
       const data = await res.json();
-      if (!Array.isArray(data.notes)) throw Error();
-      unlock(data.notes);
+      if (!Array.isArray(data.notes) || !Array.isArray(data.letter))
+        throw Error();
+      unlock(data);
     } catch {
       message("Couldn’t open the gift. Please try again.");
     } finally {
@@ -493,7 +524,7 @@ function Gift() {
   useEffect(() => {
     void check();
   }, []);
-  if (notes) return <App notes={notes} />;
+  if (gift) return <App {...gift} />;
   return (
     <main className="lock">
       <form

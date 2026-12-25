@@ -246,10 +246,6 @@ p {
   justify-content: center;
   gap: 12px;
 }
-.actions button:first-child {
-  background: #b63743;
-  color: white;
-}
 .cards {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -360,5 +356,96 @@ p {
     overflow: auto;
     padding: 6px;
     margin: 6px 0 12px;
+  }
+}
+.open-letter {
+  margin-top: 1vh;
+  background: #b63743;
+  color: white;
+}
+.letter {
+  background: #fffaf0;
+  border: 2px solid #39292a;
+  border-radius: 7px;
+  color: #39292a;
+  padding: 20px;
+  width: min(92vw, 460px);
+  max-height: 90dvh;
+  box-shadow: 5px 6px #39292a;
+}
+.letter[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+}
+.letter::backdrop {
+  background: #35212c88;
+}
+.letter > div {
+  overflow: auto;
+  text-align: left;
+  overscroll-behavior: contain;
+  user-select: text;
+  padding: 4px 6px;
+}
+.letter h3 {
+  margin: 0 0 14px;
+  color: #a42f38;
+  font:
+    bold 25px Georgia,
+    serif;
+}
+.letter p {
+  font:
+    19px/1.48 Georgia,
+    serif;
+  margin: 0 0 15px;
+}
+.letter div div {
+  text-align: center;
+  color: #b63743;
+  font-size: 24px;
+}
+.letter button {
+  margin-bottom: 4px;
+}
+@media (max-height: 600px) {
+  .birthday {
+    padding-top: 4dvh;
+  }
+  .open-letter {
+    padding: 8px;
+  }
+}
+.letter > div:focus {
+  outline: 1px dashed #d6ad97;
+  outline-offset: 4px;
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .birthday {
+    padding-top: 1dvh;
+    display: grid;
+    grid-template-columns: auto auto auto;
+    justify-content: center;
+    align-items: end;
+    column-gap: 8px;
+    grid-template-rows: 1fr auto;
+  }
+  .birthday > div,
+  .birthday .actions {
+    display: contents;
+  }
+  .birthday [role="status"] {
+    grid-column: 1/-1;
+    align-self: start;
+  }
+  .birthday p {
+    margin: 0;
+    font-size: 16px;
+  }
+  .birthday button {
+    font-size: clamp(12px, 3vw, 15px);
+    padding: 7px 5px;
   }
 }

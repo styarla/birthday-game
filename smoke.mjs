@@ -140,6 +140,12 @@ try {
   await shot("entrance");
   await p.getByText("Hoi Bubu, I love you.").waitFor();
   await shot("birthday");
+  await click("A letter for you");
+  await p.locator("dialog.letter p").last().waitFor();
+  await shot("letter");
+  await p.keyboard.press("Escape");
+  await click("A letter for you");
+  await click("Close letter");
   await click("Read all 23");
   await shot("gallery");
   await p.getByRole("button", { name: "23", exact: true }).click();

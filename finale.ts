@@ -31,8 +31,7 @@ function cakePose() {
   rect(cream, 9, 36, 18, 2);
   for (const x of [12, 17, 22]) {
     rect(berry, x, 33, 2, 3);
-    rect("#F49805", x, 31, 2, 2);
-    rect("#FFD135", x, 30, 1, 2);
+
     rect(berry, x + 2, 36, 1, 1);
   }
   return sprite;
@@ -44,6 +43,7 @@ function birthdayGirl(
   x: number,
   step: number,
   t: number,
+  flameTime: number,
 ) {
   c.save();
   const hop = Math.max(0, (t - 4200) / 200);
@@ -61,6 +61,30 @@ function birthdayGirl(
     36,
     56,
   );
+  // The entrance clock stops at the greeting. Candle time continues independently.
+  for (const [index, wick] of [-6, -1, 4].entries()) {
+    const phase = flameTime / (165 + index * 21) + index * 2;
+    const pulse = Math.sin(phase) + 0.45 * Math.sin(phase * 2.4);
+    const lean = Math.sin(phase * 0.73) > 0 ? 1 : 0;
+    const glow = c.createRadialGradient(
+      wick + 1,
+      -32,
+      0,
+      wick + 1,
+      -32,
+      5 + pulse,
+    );
+    glow.addColorStop(0, "#ffbc4999");
+    glow.addColorStop(1, "#ffab3100");
+    c.fillStyle = glow;
+    c.fillRect(wick - 6, -39, 14, 14);
+    c.fillStyle = "#ee730b";
+    c.fillRect(wick, -32, 2, 2);
+    c.fillStyle = "#ffce38";
+    c.fillRect(wick + lean, pulse > 0.5 ? -34 : -33, 1, pulse > 0.5 ? 3 : 2);
+    c.fillStyle = "#fff9c4";
+    c.fillRect(wick + 1 - lean, -31, 1, 1);
+  }
   for (const side of [-1, 1]) {
     const left = side === -1 ? 0 : 18;
     c.drawImage(girl, left, 56, 18, 7, left - 18 + side * step, -7, 18, 7);
@@ -72,6 +96,7 @@ export function reveal(
   w: number,
   t: number,
   start: number,
+  flameTime: number,
 ) {
   const pan = Math.min(1, t / 2000);
   const progress = Math.max(0, Math.min(1, (t - 2000) / 2200));
@@ -95,6 +120,7 @@ export function reveal(
       44 + (1 - progress) * ((w / zoom) * 0.5 + 30),
       progress < 1 ? Math.round(2 * Math.sin(t * 0.018)) : 0,
       t,
+      flameTime,
     );
     if (t >= duration) {
       c.fillStyle = "#ba3749";
