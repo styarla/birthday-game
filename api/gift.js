@@ -2,6 +2,11 @@ const notes = [
   "Your hottie body",
   "Your loyalty to me and only me (if you go to another girl I will kill you)",
   "Your cutie patootie smile",
+  "Your stupid old-fashioned dad jokes",
+  "Your giggles when you start blushing because I made you blush",
+  "You always listen to me and all the crap I say everyday",
+  "You take the time to learn about the things I love",
+  "Your efforts to make our relationship easy and loving",
 ];
 import { createHmac, timingSafeEqual } from "node:crypto";
 

@@ -4,11 +4,25 @@ const targets = [
   [92, 0],
   [236, 46],
   [399, 68],
+  [496, 28],
+  [635, 40],
+  [755, 0],
+  [895, 42],
+  [1095, 60],
 ];
 const ledges = [
   [136, 48, 23],
   [184, 84, 46],
   [359, 80, 68],
+  [462, 68, 28],
+  [546, 56, 20],
+  [602, 66, 40],
+  [668, 46, 20],
+  [790, 64, 21],
+  [854, 76, 42],
+  [938, 60, 20],
+  [998, 60, 40],
+  [1058, 78, 60],
 ];
 export const controls = {
   active: false,
@@ -74,14 +88,19 @@ class Garden extends Phaser.Scene {
     this.x = Phaser.Math.Clamp(
       this.x + dir * 110 * dt,
       12,
-      targets[Math.min(count, 2)][0] + 14,
+      targets[Math.min(count, targets.length - 1)][0] + 14,
     );
+    for (const [left, width, height] of ledges) {
+      if (left < 462 || this.y >= height) continue;
+      if (this.x > left - 4 && this.x < left + width + 4)
+        this.x = dir > 0 ? left - 4 : left + width + 4;
+    }
     let last = this.y;
     this.v -= 760 * dt;
     this.y += this.v * dt;
     if (this.v > 0) return;
     const crosses = (level: number) => last >= level && this.y <= level;
-    if (count < 3) {
+    if (count < targets.length) {
       const [x, y] = targets[count];
       if (Math.abs(this.x - x) <= 16 && crosses(y + 5)) {
         this.y = y;
@@ -137,7 +156,14 @@ class Garden extends Phaser.Scene {
     }
     c.save();
     c.translate(-Math.round(this.x - w * 0.31), g);
+    gardenDecor(c);
     for (const [x, width, y] of ledges) {
+      if (x >= 462) {
+        c.fillStyle = "#c28e73";
+        c.fillRect(x + 2, 8 - y, width - 4, y - 8);
+        c.fillStyle = "#eac3a0";
+        c.fillRect(x + 4, 9 - y, width - 8, y - 9);
+      }
       c.fillStyle = ink;
       c.fillRect(x, -y, width, 9);
       c.fillStyle = "#f6cb94";
@@ -194,4 +220,42 @@ export function start() {
     scene: Garden,
     input: { keyboard: false, mouse: false, touch: false },
   });
+}
+
+// Decorative landmarks sit behind the one-way platforms.
+function gardenDecor(c: CanvasRenderingContext2D) {
+  function lantern(x: number, y: number) {
+    c.fillStyle = "#704049";
+    c.fillRect(x - 1, y, 2, 12);
+    c.fillRect(x - 5, y + 10, 10, 18);
+    c.fillStyle = "#bb4542";
+    c.fillRect(x - 7, y + 12, 14, 14);
+    c.fillStyle = "#ffb96e";
+    c.fillRect(x - 4, y + 12, 8, 14);
+    c.fillStyle = "#fff3ad";
+    c.fillRect(x - 2, y + 13, 4, 12);
+    c.fillStyle = "#bb4542";
+    c.fillRect(x - 1, y + 28, 2, 5);
+  }
+  c.fillStyle = "#c67059";
+  for (const x of [449, 539]) {
+    c.fillRect(x, -91, 6, 91);
+    c.fillStyle = "#874949";
+    c.fillRect(x, -91, 2, 91);
+    c.fillStyle = "#c67059";
+  }
+  c.fillRect(440, -82, 114, 4);
+  c.fillRect(435, -94, 124, 6);
+  c.fillStyle = "#65424a";
+  c.fillRect(430, -98, 134, 5);
+  for (const x of [430, 556]) c.fillRect(x, -101, 8, 4);
+  lantern(460, -78);
+  lantern(534, -78);
+  for (const x of [967, 1027, 1129]) {
+    const top = x === 967 ? -78 : x === 1027 ? -98 : -124;
+    c.fillStyle = "#875b51";
+    c.fillRect(x, top, 3, -top);
+    c.fillRect(x - 3, top, 19, 3);
+    lantern(x + 11, top + 3);
+  }
 }

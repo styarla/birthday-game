@@ -48,7 +48,23 @@ try {
   await shot("guide");
   await click("Skip");
   await shot("game");
-  for (let i = 1; i <= 3; i++) {
+  for (let i = 1; i <= 8; i++) {
+    if (i >= 4) {
+      if (i === 4) await shot("gate");
+      const note = p.getByText("REASON 0" + i + " / 23");
+      await p.keyboard.down("ArrowRight");
+      await wait(340);
+      await shot("level" + i);
+      for (let jump = 0; jump < 5 && !(await note.isVisible()); jump++) {
+        await p.keyboard.press("Space");
+        await wait(800);
+        if (i === 8 && jump === 0) await shot("stairs");
+      }
+      await p.keyboard.up("ArrowRight");
+      await note.waitFor();
+      await click("Keep going");
+      continue;
+    }
     await p.keyboard.down("ArrowRight");
     if (i === 2) await wait(50);
     if (i !== 3) await p.keyboard.press("Space");

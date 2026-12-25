@@ -4,7 +4,16 @@ import "@fontsource/dm-mono/400.css";
 import "@fontsource/press-start-2p";
 import "./style.css";
 import { controls, clear, press, start } from "./game";
-const hints = ["Jump on the red button.", "Climb the steps.", "Bounce up!"];
+const hints = [
+  "Jump on the red button.",
+  "Climb the steps.",
+  "Bounce up!",
+  "Hop through the garden gate.",
+  "Reach the top of the pyramid.",
+  "Back to the garden path.",
+  "Up two steps!",
+  "Climb to the lanterns.",
+];
 function App({ notes }: { notes: string[] }) {
   const [mode, set] = useState("title");
   const [page, turn] = useState(0);
@@ -22,7 +31,7 @@ function App({ notes }: { notes: string[] }) {
     go("play");
   }
   function close() {
-    go(mode === "note" && count === 3 ? "end" : "play");
+    go(mode === "note" && count === notes.length ? "end" : "play");
   }
   controls.collect = () => {
     score(++controls.count);
@@ -128,7 +137,15 @@ function App({ notes }: { notes: string[] }) {
                   : "THE GARDEN GATE"}
             </small>
             <strong>
-              {guide ? ["◀ ▶", "↑", "♥"][page] : mode === "pause" ? "Ⅱ" : "♥"}
+              {guide
+                ? ["◀ ▶", "↑", "♥"][page]
+                : mode === "pause"
+                  ? "Ⅱ"
+                  : mode === "note"
+                    ? ["♥", "♥", "♥", "(¬‿¬)", "(〃▽〃)", "♡…", "✎", "✦"][
+                        count - 1
+                      ]
+                    : "♥"}
             </strong>
             {guide ? (
               <>
@@ -185,8 +202,8 @@ function App({ notes }: { notes: string[] }) {
               </>
             ) : (
               <>
-                <h2>3 of 23</h2>
-                <p>You’ve reached the end of the garden preview.</p>
+                <h2>{count} of 23</h2>
+                <p>Garden Gate complete! Next stop, the rooftops.</p>
                 <button className="primary" autoFocus onClick={again}>
                   Play again
                 </button>
