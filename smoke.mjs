@@ -48,7 +48,26 @@ try {
   await shot("guide");
   await click("Skip");
   await shot("game");
-  const gallery = p.locator("dialog.album");
+  const gallery = p.locator("dialog.album:not(.help)");
+  const help = p.locator("dialog.help");
+  for (const choice of ["I'll try again", "Help me jump"]) {
+    for (let miss = 1; miss <= 3; miss++) {
+      await p.keyboard.press("Space");
+      await wait(850);
+      if (miss < 3) assert.equal(await help.isVisible(), false);
+    }
+    await help.waitFor();
+    await shot("jump-help");
+    await click(choice);
+    await wait(100);
+  }
+  await p.getByText("REASON 01 / 23").waitFor();
+  await p.reload();
+  await click("Keep going");
+  await p.reload();
+  await click("Start over");
+  await click("Start over");
+  await wait(200);
   await click("My Cards");
   assert.equal(await gallery.locator("button:disabled").count(), 23);
   await click("Resume");

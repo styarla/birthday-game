@@ -449,3 +449,22 @@ p {
     padding: 7px 5px;
   }
 }
+.help {
+  width: min(92vw, 334px);
+}
+.help p {
+  margin: 0 auto 18px;
+  text-wrap: balance;
+  color: #9d3040;
+}
+.help button {
+  display: block;
+  margin: auto;
+}
+.help button:last-child {
+  box-shadow: none;
+  background: none;
+  border: none;
+  margin-top: 10px;
+  text-decoration: underline;
+}

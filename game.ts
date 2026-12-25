@@ -83,6 +83,8 @@ export const controls = {
   buffer: 0,
   reset: false,
   collect: () => {},
+  offerHelp: () => {},
+  assist: false,
   finale: -1,
   finish: () => {},
 };
@@ -148,13 +150,68 @@ class Garden extends Phaser.Scene {
     resize();
     this.scale.on("resize", resize);
   }
+  misses = 0;
+  takeoff: Point | null = null;
+  flight: { x: number; y: number; elapsed: number } | null = null;
+
+  missed() {
+    if (++this.misses < 3) return;
+    this.misses = 0;
+    controls.offerHelp();
+  }
+  land(y: number) {
+    this.y = y;
+    this.v = 0;
+    this.grace = 0.1;
+    const from = this.takeoff;
+    this.takeoff = null;
+    if (!from) return;
+    // Climbing onto another step on the way to a button is progress.
+    const [goal] = targets[controls.count];
+    if (y !== from.y && Math.abs(goal - this.x) < Math.abs(goal - from.x))
+      return;
+    this.missed();
+  }
+  collect(y: number) {
+    this.takeoff = null;
+    this.misses = 0;
+    this.flight = null;
+    this.land(y);
+    controls.safe = { x: this.x, y: this.y };
+    this.celebrating = true;
+    controls.collect();
+  }
+  guide(dt: number) {
+    const [x, y] = targets[controls.count];
+    const flight = (this.flight ??= { x: this.x, y: this.y, elapsed: 0 });
+    flight.elapsed += dt;
+    const t = Math.min(1, flight.elapsed / 0.85);
+    // Clear the next ledge before moving across, then descend onto its dome.
+    const u = Phaser.Math.Clamp((t - 0.25) / 0.65, 0, 1);
+    this.face = x >= flight.x ? 1 : -1;
+    this.x = Phaser.Math.Linear(flight.x, x, u * u * (3 - 2 * u));
+    const peak = Math.max(flight.y, y) + 35;
+    const before = this.y;
+    this.y =
+      t < 0.5
+        ? peak - (peak - flight.y) * (1 - 2 * t) ** 2
+        : peak - (peak - y) * (2 * t - 1) ** 2;
+    this.v = (this.y - before) / dt;
+    if (this.v < 0 && this.y <= y + 5) this.collect(y);
+  }
   step(dt: number) {
+    if (controls.assist || this.flight) {
+      controls.assist = false;
+      this.guide(dt);
+      return;
+    }
     const { keys, count } = controls;
     const dir =
       Number(keys.has("ArrowRight") || keys.has("KeyD")) -
       Number(keys.has("ArrowLeft") || keys.has("KeyA"));
     if (dir) this.face = dir;
     if (controls.buffer > 0 && this.grace > 0) {
+      this.takeoff = { x: this.x, y: this.y };
       this.v = 260;
       this.grace = 0;
       controls.buffer = 0;
@@ -180,11 +237,7 @@ class Garden extends Phaser.Scene {
     if (count < targets.length) {
       const [x, y] = targets[count];
       if (Math.abs(this.x - x) <= 16 && crosses(y + 5)) {
-        this.y = y;
-        this.v = 0;
-        this.grace = 0.1;
-        controls.safe = { x: this.x, y: this.y };
-        controls.collect();
+        this.collect(y);
         return;
       }
     }
@@ -194,6 +247,9 @@ class Garden extends Phaser.Scene {
       Math.abs(this.x - spring) < 24 &&
       (crosses(6) || last === 0)
     ) {
+      // The first launch starts an attempt. Returning to the spring ends it.
+      if (this.takeoff?.y === 6) this.missed();
+      this.takeoff = { x: this.x, y: 6 };
       this.v = 385;
       this.y = 6;
       this.grace = 0;
@@ -202,20 +258,19 @@ class Garden extends Phaser.Scene {
     }
     for (const [x, width, y] of ledges) {
       if (this.x >= x - 4 && this.x <= x + width + 4 && crosses(y)) {
-        this.y = y;
-        this.v = 0;
-        this.grace = 0.1;
+        this.land(y);
         return;
       }
     }
     if (this.y <= 0) {
-      this.y = 0;
-      this.v = 0;
-      this.grace = 0.1;
+      this.land(0);
     }
   }
   update(time: number, delta: number) {
     if (controls.reset) {
+      this.misses = 0;
+      this.takeoff = this.flight = null;
+      controls.assist = false;
       this.x = 32;
       this.y = this.v = 0;
       this.face = 1;
@@ -243,7 +298,6 @@ class Garden extends Phaser.Scene {
         }
       }
       if (airborne && this.v === 0) this.landingUntil = time + 105;
-      this.celebrating = !controls.active;
     }
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const blinking = !reduced && time % 3800 > 3670;

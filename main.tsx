@@ -40,6 +40,12 @@ function App({ notes, letter }: GiftContent) {
   function save(phase: Phase | "reset") {
     if (!persist(controls.count, controls.safe, phase)) warn(true);
   }
+  const help = React.useRef<HTMLDialogElement>(null);
+  controls.offerHelp = () => {
+    clear();
+    controls.active = false;
+    help.current?.showModal();
+  };
   controls.checkpoint = () => save("play");
   const [page, turn] = useState(0);
   const [count, score] = useState(saved.count);
@@ -98,7 +104,13 @@ function App({ notes, letter }: GiftContent) {
   }, []);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (gallery.current?.open || e.repeat || mode === "entrance") return;
+      if (
+        help.current?.open ||
+        gallery.current?.open ||
+        e.repeat ||
+        mode === "entrance"
+      )
+        return;
       if (
         e.code === "Escape" &&
         mode !== "title" &&
@@ -148,6 +160,25 @@ function App({ notes, letter }: GiftContent) {
   return (
     <>
       <div id="world" />
+      <dialog
+        ref={help}
+        className="album help"
+        aria-labelledby="help-title"
+        onClose={(e) => {
+          clear();
+          controls.assist = e.currentTarget.returnValue === "assist";
+          e.currentTarget.returnValue = "";
+          controls.active = true;
+        }}
+      >
+        <form method="dialog">
+          <p id="help-title">Need a little help, Bubu? ♡</p>
+          <button value="assist" className="primary">
+            Help me jump
+          </button>
+          <button value="retry">I'll try again</button>
+        </form>
+      </dialog>
       <Gallery
         dialog={gallery}
         notes={notes.slice(0, count)}
