@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "@fontsource/dm-mono/400.css";
 import "@fontsource/press-start-2p";
 import "./style.css";
-import { controls, clear, press, start } from "./game";
+import { controls, clear, press, start, checkpointFor } from "./game";
 const hints = [
   "Jump on the red button.",
   "Climb the steps.",
@@ -30,45 +30,36 @@ const hints = [
   "One last climb, Bubu!",
 ];
 import { duration } from "./finale";
-const endingKey = "birthday.ending.v1";
-function saveEnding(state: string) {
-  try {
-    if (state) localStorage.setItem(endingKey, state);
-    else localStorage.removeItem(endingKey);
-  } catch {
-    /* Session only when storage is blocked. */
-  }
-}
-function initialMode() {
-  try {
-    const saved = localStorage.getItem(endingKey);
-    if (saved === "note") return "note";
-    if (saved === "pending" || saved === "complete") return "end";
-  } catch {}
-  return "title";
-}
+import { loadRun, persist, spawn, type Phase } from "./progress";
 function App({ notes }: { notes: string[] }) {
-  const [mode, set] = useState(initialMode);
+  const [saved] = useState(() => loadRun(notes.length));
+  const [mode, set] = useState(saved.mode);
+  const [blocked, warn] = useState(saved.blocked);
+  function save(phase: Phase | "reset") {
+    if (!persist(controls.count, controls.safe, phase)) warn(true);
+  }
+  controls.checkpoint = () => save("play");
   const [page, turn] = useState(0);
-  const [count, score] = useState(mode === "title" ? 0 : notes.length);
+  const [count, score] = useState(saved.count);
   const [reading, read] = useState(0);
   useEffect(() => {
-    if (mode === "end") saveEnding("complete");
+    if (mode === "end") save("complete");
   }, [mode]);
   controls.finish = () => go("end");
   function begin() {
-    saveEnding("pending");
+    save("pending");
     controls.finale = 0;
     go("entrance");
   }
   function go(next: string) {
     clear();
     controls.active = next === "play";
-    controls.title = next === "title";
+    controls.title = next === "title" || next === "resume";
     set(next);
   }
   function again() {
-    saveEnding("");
+    save("reset");
+    controls.safe = spawn;
     controls.finale = -1;
     controls.reset = true;
     controls.count = 0;
@@ -78,17 +69,22 @@ function App({ notes }: { notes: string[] }) {
   function close() {
     if (mode === "note" && count === notes.length) begin();
     else if (mode === "gallery" && reading) read(0);
+    else if (mode === "confirm" && count < notes.length) go("resume");
     else if (mode === "gallery" || mode === "confirm") go("end");
-    else go("play");
+    else if (mode === "note") {
+      save("play");
+      go("play");
+    } else go("play");
   }
   controls.collect = () => {
     score(++controls.count);
-    if (controls.count === notes.length) saveEnding("note");
+    save("note");
     go("note");
   };
   useEffect(() => {
     controls.count = count;
-    controls.title = mode === "title";
+    controls.title = mode === "title" || mode === "resume";
+    controls.safe = mode === "note" ? checkpointFor(count) : saved.position;
     controls.finale = mode === "end" ? duration : -1;
     const game = start();
     return () => game.destroy(true);
@@ -96,7 +92,12 @@ function App({ notes }: { notes: string[] }) {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.repeat || mode === "entrance") return;
-      if (e.code === "Escape" && mode !== "title" && mode !== "end") {
+      if (
+        e.code === "Escape" &&
+        mode !== "title" &&
+        mode !== "resume" &&
+        mode !== "end"
+      ) {
         if (mode === "play") go("pause");
         else close();
         return;
@@ -140,6 +141,11 @@ function App({ notes }: { notes: string[] }) {
   return (
     <>
       <div id="world" />
+      {blocked && (
+        <div className="storage-warning" role="status">
+          Saving unavailable. Progress lasts only this session.
+        </div>
+      )}
       {mode === "entrance" ? null : mode === "end" ? (
         <div className="birthday">
           <div role="status">
@@ -168,8 +174,11 @@ function App({ notes }: { notes: string[] }) {
           >
             {mode === "confirm" ? (
               <>
-                <h2>Play again?</h2>
-                <p>This resets all 23 cards.</p>
+                <h2>Start over?</h2>
+                <p>
+                  This clears your saved position and {count} collected{" "}
+                  {count === 1 ? "card" : "cards"}.
+                </p>
                 <button autoFocus onClick={close}>
                   Cancel
                 </button>
@@ -202,7 +211,7 @@ function App({ notes }: { notes: string[] }) {
             )}
           </article>
         </section>
-      ) : mode === "title" ? (
+      ) : mode === "title" || mode === "resume" ? (
         <header>
           <small>♥ &nbsp; Happy birthday, Adhit! &nbsp; ♥</small>
           <h1>
@@ -210,15 +219,32 @@ function App({ notes }: { notes: string[] }) {
             <br />
             <span>Why I Love You</span>
           </h1>
-          <button
-            className="primary"
-            onClick={() => {
-              turn(0);
-              go("guide");
-            }}
-          >
-            Start ▶
-          </button>
+          {mode === "resume" ? (
+            <div className="resume">
+              <small>
+                {count < 8
+                  ? "Garden Gate"
+                  : count < 16
+                    ? "The Rooftops"
+                    : "Blossom Path"}{" "}
+                · {count} / 23
+              </small>
+              <button autoFocus className="primary" onClick={() => go("play")}>
+                Continue ▶
+              </button>
+              <button onClick={() => go("confirm")}>Start over</button>
+            </div>
+          ) : (
+            <button
+              className="primary"
+              onClick={() => {
+                turn(0);
+                go("guide");
+              }}
+            >
+              Start ▶
+            </button>
+          )}
         </header>
       ) : mode === "play" ? (
         <>

@@ -72,7 +72,10 @@ const springs = new Map([
   [11, 1634],
   [19, 2854],
 ]);
+import { spawn, type Point } from "./progress";
 export const controls = {
+  safe: spawn,
+  checkpoint: () => {},
   active: false,
   title: true,
   count: 0,
@@ -83,6 +86,11 @@ export const controls = {
   finale: -1,
   finish: () => {},
 };
+export function checkpointFor(count: number): Point {
+  if (!count) return spawn;
+  const [x, y] = targets[count - 1];
+  return { x, y };
+}
 export function clear() {
   controls.keys.clear();
   controls.buffer = 0;
@@ -105,9 +113,22 @@ class Garden extends Phaser.Scene {
   frame!: Phaser.Textures.CanvasTexture;
   floor = 0;
   create() {
-    if (controls.count === targets.length) {
-      [this.x, this.y] = targets[targets.length - 1];
+    const { count, safe } = controls;
+    const maxX = targets[Math.min(count, targets.length - 1)][0] + 14;
+    if (
+      count === targets.length ||
+      safe.x < 12 ||
+      safe.x > maxX ||
+      (safe.y !== 0 &&
+        !ledges.some(
+          ([left, width, y]) =>
+            y === safe.y && safe.x >= left - 4 && safe.x <= left + width + 4,
+        ))
+    ) {
+      controls.safe = checkpointFor(count);
     }
+    this.x = controls.safe.x;
+    this.y = controls.safe.y;
     const resize = () => {
       const { width, height } = this.scale;
       const zoom = Math.max(1.25, Math.min(width / 160, height / 185, 3.6));
@@ -162,6 +183,7 @@ class Garden extends Phaser.Scene {
         this.y = y;
         this.v = 0;
         this.grace = 0.1;
+        controls.safe = { x: this.x, y: this.y };
         controls.collect();
         return;
       }
@@ -207,6 +229,18 @@ class Garden extends Phaser.Scene {
       while (this.elapsed >= 1 / 120 && controls.active) {
         this.step(1 / 120);
         this.elapsed -= 1 / 120;
+      }
+      if (controls.active && this.v === 0) {
+        const distance = Math.abs(controls.safe.x - this.x);
+        if (
+          airborne ||
+          this.y !== controls.safe.y ||
+          distance >= 12 ||
+          (distance > 0 && !controls.keys.size)
+        ) {
+          controls.safe = { x: this.x, y: this.y };
+          controls.checkpoint();
+        }
       }
       if (airborne && this.v === 0) this.landingUntil = time + 105;
       this.celebrating = !controls.active;

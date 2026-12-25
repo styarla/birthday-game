@@ -66,6 +66,10 @@ try {
       }
       await p.keyboard.up("ArrowRight");
       await note.waitFor();
+      if (i === 12) {
+        await p.reload();
+        await note.waitFor();
+      }
       if (i === 14) await shot("call");
       if (i === 23) {
         await shot("last-note");
@@ -74,6 +78,21 @@ try {
         await p.emulateMedia({ reducedMotion: "no-preference" });
       }
       await click(i === 23 ? "One last thing" : "Keep going");
+      if (i === 12 || i === 22) {
+        await p.keyboard.press("Space");
+        await wait(200);
+        await p.reload();
+        await p.getByRole("button", { name: /Continue/ }).waitFor();
+        await shot("continue" + i);
+        await click("Start over");
+        await shot("confirm" + i);
+        await click("Cancel");
+        await click("Continue");
+        await p
+          .locator("nav")
+          .getByText(i + " / 23", { exact: false })
+          .waitFor();
+      }
       continue;
     }
     await p.keyboard.down("ArrowRight");
