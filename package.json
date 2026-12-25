@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "smoke": "node smoke.mjs"
+    "smoke": "npm run build && node smoke.mjs"
   },
   "dependencies": {
     "@fontsource/dm-mono": "^5.3.1",

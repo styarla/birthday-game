@@ -1,4 +1,11 @@
 import { chromium } from "playwright";
+import { preview } from "vite";
+import { randomUUID } from "node:crypto";
+import assert from "node:assert/strict";
+const password = randomUUID();
+process.env.GAME_PASSWORD = password;
+process.env.SESSION_SECRET = randomUUID();
+const server = await preview({ preview: { host: "127.0.0.1", port: 4174 } });
 const b = await chromium.launch({
   executablePath: "/usr/bin/chromium",
   args: ["--no-sandbox"],
@@ -11,12 +18,28 @@ try {
   });
   p.on("pageerror", console.error);
   p.setDefaultTimeout(4000);
-  await p.goto("http://localhost:5173");
+  await p.goto(server.resolvedUrls.local[0]);
   const wait = (n) => p.waitForTimeout(n);
   const shot = async (name) => {
     await wait(200);
     await p.screenshot({ path: "screens/" + name + ".png" });
   };
+  const input = p.getByLabel("What’s our secret password?");
+  const submit = p.getByRole("button", { name: /Unlock/ });
+  await submit.waitFor();
+  assert.equal(
+    (await p.request.get(new URL("/api/gift", p.url()).href)).status(),
+    401,
+  );
+  await shot("password");
+  await input.fill("wrong");
+  await submit.click();
+  await p.getByText(/Almost/).waitFor();
+  assert.equal(await p.locator("canvas").count(), 0);
+  await input.fill(password);
+  await submit.click();
+  await p.waitForSelector("canvas");
+  await p.reload();
   await p.waitForSelector("canvas");
   await p.evaluate(() => document.fonts.ready);
   await shot("title");
@@ -53,4 +76,5 @@ try {
   await p.getByText("REASON 01 / 23").waitFor();
 } finally {
   await b.close();
+  await server.close();
 }

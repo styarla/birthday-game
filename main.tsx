@@ -4,13 +4,8 @@ import "@fontsource/dm-mono/400.css";
 import "@fontsource/press-start-2p";
 import "./style.css";
 import { controls, clear, press, start } from "./game";
-const notes = [
-  "Your hottie body",
-  "Your loyalty to me and only me (if you go to another girl I will kill you)",
-  "Your cutie patootie smile",
-];
 const hints = ["Jump on the red button.", "Climb the steps.", "Bounce up!"];
-function App() {
+function App({ notes }: { notes: string[] }) {
   const [mode, set] = useState("title");
   const [page, turn] = useState(0);
   const [count, score] = useState(0);
@@ -203,4 +198,101 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+function Gift() {
+  const [notes, unlock] = useState<string[]>();
+  const [busy, setBusy] = useState(true);
+  const [error, message] = useState("");
+  const [visible, show] = useState(false);
+  async function check(password?: string) {
+    setBusy(true);
+    message("");
+    try {
+      const res = await fetch(
+        "/api/gift",
+        password === undefined
+          ? {}
+          : {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ password }),
+            },
+      );
+      if (res.status === 401) {
+        if (password !== undefined) message("Almost, Bubu! Try again ♥");
+        return;
+      }
+      if (res.status === 503) {
+        message("The gift needs a password set up first.");
+        return;
+      }
+      if (!res.ok) throw Error();
+      const data = await res.json();
+      if (!Array.isArray(data.notes)) throw Error();
+      unlock(data.notes);
+    } catch {
+      message("Couldn’t open the gift. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    void check();
+  }, []);
+  if (notes) return <App notes={notes} />;
+  return (
+    <main className="lock">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy)
+            void check(String(new FormData(e.currentTarget).get("password")));
+        }}
+      >
+        <small>A little something for you</small>
+        <svg
+          aria-hidden="true"
+          width="88"
+          viewBox="0 0 44 34"
+          shapeRendering="crispEdges"
+        >
+          <path
+            fill="#ffdfbc"
+            stroke="#32262e"
+            strokeWidth="2"
+            d="M2 5H42V32H2Z"
+          />
+          <path
+            fill="#fff7e5"
+            stroke="#32262e"
+            strokeWidth="2"
+            d="M2 5L22 21L42 5Z"
+          />
+          <path
+            fill="#bc3442"
+            d="M14 15h3v-3h4v3h2v-3h4v3h3v6h-3v3h-3v3h-4v-3h-3v-3h-3z"
+          />
+        </svg>
+        <h2>Hi, Bubu!</h2>
+        <label htmlFor="password">What’s our secret password?</label>
+        <div className="secret">
+          <input
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            required
+            maxLength={256}
+            type={visible ? "text" : "password"}
+          />
+          <button type="button" onClick={() => show(!visible)}>
+            {visible ? "Hide" : "Show"}
+          </button>
+        </div>
+        <div role="status">{error}</div>
+        <button className="primary" disabled={busy}>
+          {busy ? "Checking…" : "Unlock ♥"}
+        </button>
+      </form>
+    </main>
+  );
+}
+createRoot(document.getElementById("root")!).render(<Gift />);

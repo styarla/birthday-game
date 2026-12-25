@@ -167,3 +167,49 @@ p {
     display: none;
   }
 }
+.lock {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: linear-gradient(#faf7ef, #ffe8d6);
+  padding: 24px 14px;
+}
+.lock form {
+  width: min(100%, 330px);
+}
+.lock svg {
+  display: block;
+  margin: 26px auto;
+}
+.lock h2 {
+  margin: 24px auto 32px;
+}
+.secret {
+  display: flex;
+  border: 2px solid;
+  border-radius: 6px;
+  background: #fffbef;
+  margin: 12px auto 0;
+}
+.secret input {
+  font: inherit;
+  min-width: 0;
+  flex: 1;
+  padding: 14px;
+  background: transparent;
+  border: none;
+}
+.secret button {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: #a42f38;
+  font-size: 14px;
+}
+.lock [role="status"] {
+  color: #a42f38;
+  font-size: 14px;
+  min-height: 46px;
+  padding: 8px 0;
+}
