@@ -1,3 +1,4 @@
+import { blossomPath } from "./blossom";
 import Phaser from "phaser";
 import { landscape, hero, ink } from "./art";
 const targets = [
@@ -17,6 +18,13 @@ const targets = [
   [1990, 40],
   [2190, 60],
   [2360, 44],
+  [2520, 0],
+  [2670, 42],
+  [2780, 28],
+  [2940, 68],
+  [3100, 40],
+  [3250, 0],
+  [3480, 54],
 ];
 const ledges = [
   [136, 48, 23],
@@ -46,10 +54,21 @@ const ledges = [
   [2260, 60, 22],
   [2320, 80, 44],
   [2400, 60, 22],
+  [2560, 68, 21],
+  [2628, 84, 42],
+  [2740, 80, 28],
+  [2900, 80, 68],
+  [2990, 66, 20],
+  [3056, 88, 40],
+  [3144, 62, 20],
+  [3290, 70, 18],
+  [3360, 70, 36],
+  [3430, 100, 54],
 ];
 const springs = new Map([
   [2, 311],
   [11, 1634],
+  [19, 2854],
 ]);
 export const controls = {
   active: false,
@@ -118,7 +137,8 @@ class Garden extends Phaser.Scene {
       targets[Math.min(count, targets.length - 1)][0] + 14,
     );
     for (const [left, width, height] of ledges) {
-      if (left < 462 || left === 1680 || this.y >= height) continue;
+      if (left < 462 || left === 2900 || left === 1680 || this.y >= height)
+        continue;
       if (this.x > left - 4 && this.x < left + width + 4)
         this.x = dir > 0 ? left - 4 : left + width + 4;
     }
@@ -189,12 +209,13 @@ class Garden extends Phaser.Scene {
     c.save();
     c.translate(-Math.round(this.x - w * 0.31), g);
     gardenDecor(c);
+    if (this.x + w > 2460) blossomPath(c);
     for (const [x, width, y] of ledges) {
-      if (x >= 1160) {
+      if (x >= 1160 && x < 2460) {
         roof(c, x, width, y);
         continue;
       }
-      if (x >= 462) {
+      if (x >= 462 && x !== 2900) {
         c.fillStyle = "#c28e73";
         c.fillRect(x + 2, 8 - y, width - 4, y - 8);
         c.fillStyle = "#eac3a0";
@@ -202,7 +223,7 @@ class Garden extends Phaser.Scene {
       }
       c.fillStyle = ink;
       c.fillRect(x, -y, width, 9);
-      c.fillStyle = "#f6cb94";
+      c.fillStyle = x >= 2460 ? "#f8adac" : "#f6cb94";
       c.fillRect(x + 1, 1 - y, width - 2, 5);
       for (let i = 3; i < width; i += 7) c.fillRect(x + i, 7 - y, 4, 1);
     }

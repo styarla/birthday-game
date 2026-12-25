@@ -15,6 +15,13 @@ const notes = [
   "The fact that you never cut our calls when there is nothing to talk about, you always find something to talk about.",
   "Your competitive spirit (does not help that I have a similar competitive spirit)",
   "Your amazing talents and zeal (drawing, gaming, learning, pottery - yes I admit that you have a pottery talent)",
+  "Your words of affirmation to me (especially around my body insecurities)",
+  "Your developed emotional intelligence (over the course of our relationship, you have become more emotionally intelligent)",
+  "Your respect to my needs and my time (especially if I am hanging out with my family and friends)",
+  "Your support when I want to buy more stationary",
+  "Our shared love for our Japanese honeymoon (we need to start saving up for it btw)",
+  "I love listening to you talk and I love that you feel comfortable enough to feel vulnerable with me",
+  "Your love and affection for me.",
 ];
 import { createHmac, timingSafeEqual } from "node:crypto";
 

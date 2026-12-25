@@ -21,6 +21,13 @@ const hints = [
   "Climb the twin roofs.",
   "Follow the rising tiles.",
   "One last rooftop!",
+  "Down to Blossom Path.",
+  "Climb past the blossoms.",
+  "Hop onto the block.",
+  "Bounce past the pen shop!",
+  "Up to the station.",
+  "Under the cherry tree.",
+  "One last climb, Bubu!",
 ];
 function App({ notes }: { notes: string[] }) {
   const [mode, set] = useState("title");
@@ -142,9 +149,11 @@ function App({ notes }: { notes: string[] }) {
                 ? "HOW TO PLAY   0" + (page + 1) + " / 03"
                 : mode === "note"
                   ? "REASON   " + String(count).padStart(2, "0") + " / 23"
-                  : count >= 8
-                    ? "THE ROOFTOPS"
-                    : "THE GARDEN GATE"}
+                  : count >= 16
+                    ? "THE BLOSSOM PATH"
+                    : count >= 8
+                      ? "THE ROOFTOPS"
+                      : "THE GARDEN GATE"}
             </small>
             <strong>
               {guide
@@ -169,6 +178,13 @@ function App({ notes }: { notes: string[] }) {
                         "💬",
                         "🏁",
                         "🏺",
+                        "♡",
+                        "🌸",
+                        "🕰️",
+                        "✏️",
+                        "🎟️",
+                        "💞",
+                        "♥",
                       ][count - 1]
                     : "♥"}
             </strong>
@@ -206,7 +222,7 @@ function App({ notes }: { notes: string[] }) {
               <>
                 <p className="reason">{notes[count - 1]}</p>
                 <button autoFocus className="primary" onClick={close}>
-                  Keep going
+                  {count === 23 ? "One last thing…" : "Keep going"}
                 </button>
                 <button onClick={close}>Close</button>
               </>
@@ -228,7 +244,7 @@ function App({ notes }: { notes: string[] }) {
             ) : (
               <>
                 <h2>{count} of 23</h2>
-                <p>Rooftops complete! Next stop, the blossom path.</p>
+                <p>Happy birthday, Adhit! You found all 23 reasons.</p>
                 <button className="primary" autoFocus onClick={again}>
                   Play again
                 </button>

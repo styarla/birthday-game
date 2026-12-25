@@ -48,7 +48,7 @@ try {
   await shot("guide");
   await click("Skip");
   await shot("game");
-  for (let i = 1; i <= 16; i++) {
+  for (let i = 1; i <= 23; i++) {
     if (i >= 4) {
       if (i === 4) await shot("gate");
       const note = p.getByText(
@@ -57,16 +57,18 @@ try {
       await p.keyboard.down("ArrowRight");
       await wait(340);
       await shot("level" + i);
-      if (i === 12) await note.waitFor();
+      if (i === 12 || i === 20) await note.waitFor();
       for (let jump = 0; jump < 5 && !(await note.isVisible()); jump++) {
         await p.keyboard.press("Space");
         await wait(800);
         if (i === 8 && jump === 0) await shot("stairs");
+        if (i === 23 && jump === 1) await shot("final-stairs");
       }
       await p.keyboard.up("ArrowRight");
       await note.waitFor();
       if (i === 14) await shot("call");
-      await click("Keep going");
+      if (i === 23) await shot("last-note");
+      await click(i === 23 ? "One last thing" : "Keep going");
       continue;
     }
     await p.keyboard.down("ArrowRight");
