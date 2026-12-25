@@ -48,8 +48,35 @@ try {
   await shot("guide");
   await click("Skip");
   await shot("game");
+  const gallery = p.locator("dialog.album");
+  await click("My Cards");
+  assert.equal(await gallery.locator("button:disabled").count(), 23);
+  await click("Resume");
+  await wait(100);
   for (let i = 1; i <= 23; i++) {
     if (i >= 4) {
+      if (i === 9) {
+        const save = () =>
+          p.evaluate(() => localStorage.getItem("birthday.ending.v1"));
+        const before = await save();
+        await p.locator(".counter").focus();
+        await p.keyboard.press("Enter");
+        await shot("my-cards");
+        assert.equal(await gallery.locator("button:disabled").count(), 15);
+        const card = gallery.getByRole("button", { name: "3", exact: true });
+        await card.click();
+        await shot("reread");
+        await p.keyboard.press("Escape");
+        await card.waitFor();
+        assert(await card.evaluate((el) => el === document.activeElement));
+        await p.keyboard.press("Escape");
+        await gallery.waitFor({ state: "hidden" });
+        assert.equal(await save(), before);
+        await click("Pause");
+        await click("My Cards");
+        await gallery.getByRole("button", { name: "Close" }).click();
+        await click("Resume");
+      }
       if (i === 4) await shot("gate");
       const note = p.getByText(
         "REASON " + String(i).padStart(2, "0") + " / 23",

@@ -41,7 +41,13 @@ function App({ notes }: { notes: string[] }) {
   controls.checkpoint = () => save("play");
   const [page, turn] = useState(0);
   const [count, score] = useState(saved.count);
-  const [reading, read] = useState(0);
+  const gallery = React.useRef<HTMLDialogElement>(null);
+  function openGallery(e: React.MouseEvent<HTMLButtonElement>) {
+    clear();
+    controls.active = false;
+    e.currentTarget.focus();
+    gallery.current?.showModal();
+  }
   useEffect(() => {
     if (mode === "end") save("complete");
   }, [mode]);
@@ -68,9 +74,8 @@ function App({ notes }: { notes: string[] }) {
   }
   function close() {
     if (mode === "note" && count === notes.length) begin();
-    else if (mode === "gallery" && reading) read(0);
     else if (mode === "confirm" && count < notes.length) go("resume");
-    else if (mode === "gallery" || mode === "confirm") go("end");
+    else if (mode === "confirm") go("end");
     else if (mode === "note") {
       save("play");
       go("play");
@@ -91,7 +96,7 @@ function App({ notes }: { notes: string[] }) {
   }, []);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.repeat || mode === "entrance") return;
+      if (gallery.current?.open || e.repeat || mode === "entrance") return;
       if (
         e.code === "Escape" &&
         mode !== "title" &&
@@ -121,7 +126,7 @@ function App({ notes }: { notes: string[] }) {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-  }, [mode, count, reading]);
+  }, [mode, count]);
   function pad(key: string, label: string, icon: string) {
     return (
       <button
@@ -141,6 +146,11 @@ function App({ notes }: { notes: string[] }) {
   return (
     <>
       <div id="world" />
+      <Gallery
+        dialog={gallery}
+        notes={notes.slice(0, count)}
+        playing={mode === "play"}
+      />
       {blocked && (
         <div className="storage-warning" role="status">
           Saving unavailable. Progress lasts only this session.
@@ -158,57 +168,28 @@ function App({ notes }: { notes: string[] }) {
             <p>Hoi Bubu, I love you.</p>
           </div>
           <div className="actions">
-            <button autoFocus onClick={() => go("gallery")}>
+            <button autoFocus onClick={openGallery}>
               Read all 23
             </button>
             <button onClick={() => go("confirm")}>Play again</button>
           </div>
         </div>
-      ) : mode === "gallery" || mode === "confirm" ? (
+      ) : mode === "confirm" ? (
         <section>
-          <article
-            key={reading}
-            role="dialog"
-            aria-modal="true"
-            aria-label={mode}
-          >
-            {mode === "confirm" ? (
-              <>
-                <h2>Start over?</h2>
-                <p>
-                  This clears your saved position and {count} collected{" "}
-                  {count === 1 ? "card" : "cards"}.
-                </p>
-                <button autoFocus onClick={close}>
-                  Cancel
-                </button>
-                <button className="primary" onClick={again}>
-                  Start over
-                </button>
-              </>
-            ) : reading ? (
-              <>
-                <small>REASON {reading} / 23</small>
-                <p className="reason">{notes[reading - 1]}</p>
-                <button autoFocus className="primary" onClick={close}>
-                  Back to cards
-                </button>
-              </>
-            ) : (
-              <>
-                <h2>All 23 reasons</h2>
-                <div className="cards">
-                  {notes.map((_, i) => (
-                    <button key={i} onClick={() => read(i + 1)}>
-                      {i + 1}
-                    </button>
-                  ))}
-                </div>
-                <button autoFocus onClick={close}>
-                  Close
-                </button>
-              </>
-            )}
+          <article role="dialog" aria-modal="true" aria-label={mode}>
+            <>
+              <h2>Start over?</h2>
+              <p>
+                This clears your saved position and {count} collected{" "}
+                {count === 1 ? "card" : "cards"}.
+              </p>
+              <button autoFocus onClick={close}>
+                Cancel
+              </button>
+              <button className="primary" onClick={again}>
+                Start over
+              </button>
+            </>
           </article>
         </section>
       ) : mode === "title" || mode === "resume" ? (
@@ -252,7 +233,14 @@ function App({ notes }: { notes: string[] }) {
             <button aria-label="Pause" onClick={() => go("pause")}>
               ❚❚
             </button>
-            <b>♥ {String(count).padStart(2, "0")} / 23</b>
+            <button
+              className="counter"
+              aria-label={`My Cards, ${count} of 23 unlocked`}
+              aria-haspopup="dialog"
+              onClick={openGallery}
+            >
+              ♥ {String(count).padStart(2, "0")} / 23
+            </button>
           </nav>
           <aside>{hints[count]}</aside>
           <footer>
@@ -365,12 +353,104 @@ function App({ notes }: { notes: string[] }) {
                 >
                   How to play
                 </button>
+                <button onClick={openGallery}>My Cards</button>
               </>
             )}
           </article>
         </section>
       )}
     </>
+  );
+}
+function Gallery({
+  dialog,
+  notes,
+  playing,
+}: {
+  dialog: React.RefObject<HTMLDialogElement | null>;
+  notes: string[];
+  playing: boolean;
+}) {
+  const [reading, read] = useState(0);
+  const selected = React.useRef<HTMLButtonElement | null>(null);
+  const back = React.useRef<HTMLButtonElement | null>(null);
+  React.useLayoutEffect(() => {
+    if (!dialog.current?.open) return;
+    if (reading) back.current?.focus();
+    else selected.current?.focus();
+  }, [reading, dialog]);
+  return (
+    <dialog
+      ref={dialog}
+      className="album"
+      aria-labelledby="album-title"
+      onCancel={(e) => {
+        if (reading) {
+          e.preventDefault();
+          read(0);
+        }
+      }}
+      onClose={() => {
+        clear();
+        read(0);
+        controls.active = playing;
+      }}
+    >
+      <div hidden={!!reading}>
+        <h2 id={reading ? undefined : "album-title"}>My Cards</h2>
+        <small>♥ {notes.length} / 23 unlocked</small>
+        <div className="cards">
+          {Array.from({ length: 23 }, (_, i) => {
+            const locked = i >= notes.length;
+            return (
+              <button
+                key={i}
+                disabled={locked}
+                aria-label={locked ? `Card ${i + 1}, locked` : String(i + 1)}
+                onClick={(e) => {
+                  selected.current = e.currentTarget;
+                  read(i + 1);
+                }}
+              >
+                {String(i + 1).padStart(2, "0")}
+                {locked ? (
+                  <svg
+                    aria-hidden="true"
+                    width="10"
+                    height="12"
+                    viewBox="0 0 10 12"
+                  >
+                    <path
+                      fill="currentColor"
+                      fillRule="evenodd"
+                      d="M2 5V2h1V1h4v1h1v3h2v7H0V5zm1 0h4V2H3z"
+                    />
+                  </svg>
+                ) : (
+                  <span aria-hidden="true">♥</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <button className="primary" onClick={() => dialog.current?.close()}>
+          {playing ? "Resume" : "Close"}
+        </button>
+      </div>
+      {reading > 0 && (
+        <div>
+          <small id="album-title">
+            REASON {String(reading).padStart(2, "0")} / 23
+          </small>
+          <p className="reason" tabIndex={0}>
+            {notes[reading - 1]}
+          </p>
+          <button ref={back} className="primary" onClick={() => read(0)}>
+            Back to cards
+          </button>
+        </div>
+      )}
+    </dialog>
   );
 }
 function Gift() {

@@ -45,8 +45,7 @@ span {
   font-size: 0.72em;
   color: #a42f38;
 }
-button,
-b {
+button {
   font: inherit;
   background: #fff6e3;
   color: inherit;
@@ -85,7 +84,7 @@ footer {
 nav {
   top: max(4%, env(safe-area-inset-top));
 }
-b {
+.counter {
   color: #a42f38;
 }
 aside {
@@ -256,11 +255,6 @@ p {
   grid-template-columns: repeat(5, 1fr);
   gap: 5px;
 }
-article .cards button:not(.primary) {
-  border: 1px solid #af7264;
-  padding: 10px 0;
-  margin: 0;
-}
 @media (max-height: 520px) {
   .birthday {
     padding: 2vh 4px;
@@ -305,5 +299,66 @@ article .cards button:not(.primary) {
   }
   header:has(.resume) {
     overflow: auto;
+  }
+}
+.album {
+  width: min(380px, 92vw);
+  padding: 22px 16px 24px;
+  border: 3px solid;
+  border-radius: 7px;
+  background: #fff9ec;
+  color: #32262e;
+  box-shadow: 5px 6px #32262e;
+  text-align: center;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+}
+.album::backdrop {
+  background: #36263766;
+}
+.album h2 {
+  margin: 4px 0 12px;
+}
+.album .cards {
+  margin: 18px 0 22px;
+  gap: 9px 6px;
+}
+.cards button {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 0;
+  height: clamp(45px, 7dvh, 57px);
+  border-color: #9e3542;
+  background: #ffdfd7;
+  box-shadow: 0 3px #9e3542;
+}
+.cards button span {
+  font-size: 14px;
+  line-height: 12px;
+}
+.cards button:disabled {
+  background: #f5eee2;
+  border: 1px dashed #b9a999;
+  box-shadow: none;
+  color: #77695f;
+  cursor: default;
+}
+.album button:focus-visible,
+.counter:focus-visible {
+  outline: 3px solid #39628a;
+  outline-offset: 2px;
+}
+@media (max-height: 480px) {
+  .album {
+    padding: 10px;
+  }
+  .album .cards {
+    max-height: 42dvh;
+    overflow: auto;
+    padding: 6px;
+    margin: 6px 0 12px;
   }
 }
