@@ -134,7 +134,7 @@ export function reveal(
       ];
       heart.forEach((row, i) =>
         [...row].forEach((a, j) => {
-          if (a === "1") c.fillRect(16 + j * 2, -49 + i * 2, 2, 2);
+          if (a === "1") c.fillRect(15 + j * 2, -22 + i * 2, 2, 2);
         }),
       );
     }
