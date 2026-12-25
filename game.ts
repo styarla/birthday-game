@@ -1,7 +1,8 @@
 import { duration, reveal } from "./finale";
 import { blossomPath } from "./blossom";
 import Phaser from "phaser";
-import { landscape, hero, ink } from "./art";
+import { hero } from "./characters";
+import { landscape, ink } from "./art";
 const targets = [
   [92, 0],
   [236, 46],
@@ -98,6 +99,8 @@ class Garden extends Phaser.Scene {
   face = 1;
   grace = 0.1;
   elapsed = 0;
+  landingUntil = 0;
+  celebrating = false;
   layer!: HTMLCanvasElement;
   frame!: Phaser.Textures.CanvasTexture;
   floor = 0;
@@ -112,13 +115,13 @@ class Garden extends Phaser.Scene {
         h = Math.ceil(height / zoom);
       this.floor = Math.round(h * 0.76);
       this.layer = landscape(w, h, this.floor);
-      if (this.frame) this.frame.setSize(w, h);
+      if (this.frame) this.frame.setSize(w * 2, h * 2);
       else {
-        this.frame = this.textures.createCanvas("garden", w, h)!;
+        this.frame = this.textures.createCanvas("garden", w * 2, h * 2)!;
         this.add.image(0, 0, "garden").setOrigin(0).setName("view");
       }
       (this.children.getByName("view") as Phaser.GameObjects.Image)
-        .setSize(w, h)
+        .setSize(w * 2, h * 2)
         .setDisplaySize(width, height);
     };
     resize();
@@ -198,18 +201,26 @@ class Garden extends Phaser.Scene {
       controls.reset = false;
     }
     if (controls.active) {
+      this.celebrating = false;
+      const airborne = this.v !== 0;
       this.elapsed += Math.min(delta, 60) / 1000;
       while (this.elapsed >= 1 / 120 && controls.active) {
         this.step(1 / 120);
         this.elapsed -= 1 / 120;
       }
+      if (airborne && this.v === 0) this.landingUntil = time + 105;
+      this.celebrating = !controls.active;
     }
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const blinking = !reduced && time % 3800 > 3670;
     const c = this.frame.context,
       w = this.layer.width,
       g = this.floor;
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.imageSmoothingEnabled = false;
     c.drawImage(this.layer, 0, 0);
     if (controls.title) {
-      hero(c, w / 2, g, 1, 0);
+      hero(c, w / 2, g, 1, 0, blinking ? "blink" : "idle");
       return;
     }
     c.save();
@@ -289,7 +300,18 @@ class Garden extends Phaser.Scene {
       this.x,
       -this.y,
       this.face,
-      this.v ? 2 : walking ? Math.round(Math.sin(time * 0.022) * 2) : 0,
+      this.v ? 4 : walking ? Math.round(Math.sin(time * 0.022) * 3) : 0,
+      this.celebrating
+        ? "happy"
+        : this.v
+          ? "jump"
+          : !controls.active || reduced
+            ? "idle"
+            : time < this.landingUntil
+              ? "land"
+              : blinking
+                ? "blink"
+                : "idle",
     );
     c.restore();
   }

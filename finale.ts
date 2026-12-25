@@ -1,19 +1,12 @@
 /// <reference types="vite/client" />
-import { hero } from "./art";
+import { hero, rasterize, blink } from "./characters";
 export const duration = 4400;
 import dressSvg from "./blue-dress.svg?raw";
 
 // Keep the original 36 × 64 artwork intact. Draw the cake pose once at native resolution.
 function cakePose() {
-  const sprite = document.createElement("canvas");
-  sprite.width = 36;
-  sprite.height = 64;
+  const sprite = rasterize(dressSvg);
   const ctx = sprite.getContext("2d")!;
-  const svg = new DOMParser().parseFromString(dressSvg, "image/svg+xml");
-  for (const path of svg.querySelectorAll("path")) {
-    ctx.fillStyle = path.getAttribute("fill")!;
-    ctx.fill(new Path2D(path.getAttribute("d")!));
-  }
   const rect = (color: string, x: number, y: number, w: number, h: number) => {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -44,13 +37,30 @@ function cakePose() {
   }
   return sprite;
 }
-const girl = cakePose();
-function birthdayGirl(c: CanvasRenderingContext2D, x: number, step: number) {
+const girl = cakePose(),
+  eyesClosed = blink(girl, true);
+function birthdayGirl(
+  c: CanvasRenderingContext2D,
+  x: number,
+  step: number,
+  t: number,
+) {
   c.save();
-  c.translate(Math.round(x), 0);
+  const hop = Math.max(0, (t - 4200) / 200);
+  c.translate(Math.round(x), -Math.round(3 * Math.sin(Math.PI * hop)));
   c.scale(0.5, 0.5);
   c.imageSmoothingEnabled = false;
-  c.drawImage(girl, 0, 0, 36, 56, -18, -63, 36, 56);
+  c.drawImage(
+    t > 3400 && t < 3520 ? eyesClosed : girl,
+    0,
+    0,
+    36,
+    56,
+    -18,
+    -63,
+    36,
+    56,
+  );
   for (const side of [-1, 1]) {
     const left = side === -1 ? 0 : 18;
     c.drawImage(girl, left, 56, 18, 7, left - 18 + side * step, -7, 18, 7);
@@ -77,12 +87,14 @@ export function reveal(
     Math.min(0, -54 + 0.00038 * drop * drop),
     1,
     x < 3600 ? Math.round(2 * Math.sin(t * 0.022)) : 0,
+    t >= 3900 ? "blush" : t > 2400 && t < 2530 ? "blink" : "idle",
   );
   if (t >= 2000) {
     birthdayGirl(
       c,
       44 + (1 - progress) * ((w / zoom) * 0.5 + 30),
       progress < 1 ? Math.round(2 * Math.sin(t * 0.018)) : 0,
+      t,
     );
     if (t >= duration) {
       c.fillStyle = "#ba3749";
