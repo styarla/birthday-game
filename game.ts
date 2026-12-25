@@ -1,3 +1,4 @@
+import { duration, reveal } from "./finale";
 import { blossomPath } from "./blossom";
 import Phaser from "phaser";
 import { landscape, hero, ink } from "./art";
@@ -78,6 +79,8 @@ export const controls = {
   buffer: 0,
   reset: false,
   collect: () => {},
+  finale: -1,
+  finish: () => {},
 };
 export function clear() {
   controls.keys.clear();
@@ -99,6 +102,9 @@ class Garden extends Phaser.Scene {
   frame!: Phaser.Textures.CanvasTexture;
   floor = 0;
   create() {
+    if (controls.count === targets.length) {
+      [this.x, this.y] = targets[targets.length - 1];
+    }
     const resize = () => {
       const { width, height } = this.scale;
       const zoom = Math.max(1.25, Math.min(width / 160, height / 185, 3.6));
@@ -207,7 +213,19 @@ class Garden extends Phaser.Scene {
       return;
     }
     c.save();
-    c.translate(-Math.round(this.x - w * 0.31), g);
+    if (controls.finale >= 0) {
+      const t = controls.finale;
+      controls.finale = matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? duration
+        : Math.min(duration, t + delta);
+      c.translate(0, g);
+      reveal(c, w, controls.finale, this.x);
+      if (t < duration && controls.finale === duration) controls.finish();
+      if (controls.finale >= 2000) {
+        c.restore();
+        return;
+      }
+    } else c.translate(-Math.round(this.x - w * 0.31), g);
     gardenDecor(c);
     if (this.x + w > 2460) blossomPath(c);
     for (const [x, width, y] of ledges) {
@@ -261,6 +279,10 @@ class Garden extends Phaser.Scene {
       c.strokeText(done ? "✓" : String(i + 1).padStart(2, "0"), x, -y - 16);
       c.fillText(done ? "✓" : String(i + 1).padStart(2, "0"), x, -y - 16);
     });
+    if (controls.finale >= 0) {
+      c.restore();
+      return;
+    }
     const walking = controls.keys.size && controls.active;
     hero(
       c,

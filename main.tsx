@@ -29,10 +29,38 @@ const hints = [
   "Under the cherry tree.",
   "One last climb, Bubu!",
 ];
+import { duration } from "./finale";
+const endingKey = "birthday.ending.v1";
+function saveEnding(state: string) {
+  try {
+    if (state) localStorage.setItem(endingKey, state);
+    else localStorage.removeItem(endingKey);
+  } catch {
+    /* Session only when storage is blocked. */
+  }
+}
+function initialMode() {
+  try {
+    const saved = localStorage.getItem(endingKey);
+    if (saved === "note") return "note";
+    if (saved === "pending" || saved === "complete") return "end";
+  } catch {}
+  return "title";
+}
 function App({ notes }: { notes: string[] }) {
-  const [mode, set] = useState("title");
+  const [mode, set] = useState(initialMode);
   const [page, turn] = useState(0);
-  const [count, score] = useState(0);
+  const [count, score] = useState(mode === "title" ? 0 : notes.length);
+  const [reading, read] = useState(0);
+  useEffect(() => {
+    if (mode === "end") saveEnding("complete");
+  }, [mode]);
+  controls.finish = () => go("end");
+  function begin() {
+    saveEnding("pending");
+    controls.finale = 0;
+    go("entrance");
+  }
   function go(next: string) {
     clear();
     controls.active = next === "play";
@@ -40,25 +68,34 @@ function App({ notes }: { notes: string[] }) {
     set(next);
   }
   function again() {
+    saveEnding("");
+    controls.finale = -1;
     controls.reset = true;
     controls.count = 0;
     score(0);
     go("play");
   }
   function close() {
-    go(mode === "note" && count === notes.length ? "end" : "play");
+    if (mode === "note" && count === notes.length) begin();
+    else if (mode === "gallery" && reading) read(0);
+    else if (mode === "gallery" || mode === "confirm") go("end");
+    else go("play");
   }
   controls.collect = () => {
     score(++controls.count);
+    if (controls.count === notes.length) saveEnding("note");
     go("note");
   };
   useEffect(() => {
+    controls.count = count;
+    controls.title = mode === "title";
+    controls.finale = mode === "end" ? duration : -1;
     const game = start();
     return () => game.destroy(true);
   }, []);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.repeat) return;
+      if (e.repeat || mode === "entrance") return;
       if (e.code === "Escape" && mode !== "title" && mode !== "end") {
         if (mode === "play") go("pause");
         else close();
@@ -83,7 +120,7 @@ function App({ notes }: { notes: string[] }) {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-  }, [mode, count]);
+  }, [mode, count, reading]);
   function pad(key: string, label: string, icon: string) {
     return (
       <button
@@ -103,7 +140,69 @@ function App({ notes }: { notes: string[] }) {
   return (
     <>
       <div id="world" />
-      {mode === "title" ? (
+      {mode === "entrance" ? null : mode === "end" ? (
+        <div className="birthday">
+          <div role="status">
+            <small>♥ 23 / 23 ♥</small>
+            <h2>
+              Happy birthday,
+              <br />
+              Adhit!
+            </h2>
+            <p>Hoi Bubu, I love you.</p>
+          </div>
+          <div className="actions">
+            <button autoFocus onClick={() => go("gallery")}>
+              Read all 23
+            </button>
+            <button onClick={() => go("confirm")}>Play again</button>
+          </div>
+        </div>
+      ) : mode === "gallery" || mode === "confirm" ? (
+        <section>
+          <article
+            key={reading}
+            role="dialog"
+            aria-modal="true"
+            aria-label={mode}
+          >
+            {mode === "confirm" ? (
+              <>
+                <h2>Play again?</h2>
+                <p>This resets all 23 cards.</p>
+                <button autoFocus onClick={close}>
+                  Cancel
+                </button>
+                <button className="primary" onClick={again}>
+                  Start over
+                </button>
+              </>
+            ) : reading ? (
+              <>
+                <small>REASON {reading} / 23</small>
+                <p className="reason">{notes[reading - 1]}</p>
+                <button autoFocus className="primary" onClick={close}>
+                  Back to cards
+                </button>
+              </>
+            ) : (
+              <>
+                <h2>All 23 reasons</h2>
+                <div className="cards">
+                  {notes.map((_, i) => (
+                    <button key={i} onClick={() => read(i + 1)}>
+                      {i + 1}
+                    </button>
+                  ))}
+                </div>
+                <button autoFocus onClick={close}>
+                  Close
+                </button>
+              </>
+            )}
+          </article>
+        </section>
+      ) : mode === "title" ? (
         <header>
           <small>♥ &nbsp; Happy birthday, Adhit! &nbsp; ♥</small>
           <h1>
@@ -226,7 +325,7 @@ function App({ notes }: { notes: string[] }) {
                 </button>
                 <button onClick={close}>Close</button>
               </>
-            ) : mode === "pause" ? (
+            ) : (
               <>
                 <h2>Paused</h2>
                 <button autoFocus className="primary" onClick={close}>
@@ -239,14 +338,6 @@ function App({ notes }: { notes: string[] }) {
                   }}
                 >
                   How to play
-                </button>
-              </>
-            ) : (
-              <>
-                <h2>{count} of 23</h2>
-                <p>Happy birthday, Adhit! You found all 23 reasons.</p>
-                <button className="primary" autoFocus onClick={again}>
-                  Play again
                 </button>
               </>
             )}

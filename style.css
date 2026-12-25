@@ -223,3 +223,55 @@ p {
     display: none;
   }
 }
+.birthday {
+  position: fixed;
+  inset: 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10dvh 8px max(6dvh, env(safe-area-inset-bottom));
+}
+.birthday h2 {
+  font-size: min(5.8vw, 5vh, 38px);
+  line-height: 1.55;
+  margin: 3vh 0 0;
+  color: #a42f38;
+  text-shadow: 0 3px #ffcea5;
+}
+.birthday p {
+  margin: 1vh 0;
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.actions button:first-child {
+  background: #b63743;
+  color: white;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+article .cards button:not(.primary) {
+  border: 1px solid #af7264;
+  padding: 10px 0;
+  margin: 0;
+}
+@media (max-height: 520px) {
+  .birthday {
+    padding: 2vh 4px;
+  }
+  .birthday h2 {
+    margin: 0;
+  }
+  .birthday small {
+    display: none;
+  }
+  .actions button {
+    padding: 7px;
+  }
+}

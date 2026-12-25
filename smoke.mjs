@@ -67,7 +67,12 @@ try {
       await p.keyboard.up("ArrowRight");
       await note.waitFor();
       if (i === 14) await shot("call");
-      if (i === 23) await shot("last-note");
+      if (i === 23) {
+        await shot("last-note");
+        await p.reload();
+        await note.waitFor();
+        await p.emulateMedia({ reducedMotion: "no-preference" });
+      }
       await click(i === 23 ? "One last thing" : "Keep going");
       continue;
     }
@@ -85,7 +90,19 @@ try {
     if (i === 1) await shot("note");
     await click("Keep going");
   }
+  await wait(2900);
+  await shot("entrance");
+  await p.getByText("Hoi Bubu, I love you.").waitFor();
+  await shot("birthday");
+  await click("Read all 23");
+  await shot("gallery");
+  await p.getByRole("button", { name: "23", exact: true }).click();
+  await click("Back to cards");
+  await click("Close");
   await click("Play again");
+  await click("Cancel");
+  await click("Play again");
+  await click("Start over");
   await p.setViewportSize({ width: 320, height: 568 });
   await wait(300);
   const session = await p.context().newCDPSession(p);
